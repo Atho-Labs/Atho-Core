@@ -1,0 +1,8 @@
+# Atho Launch V1 8-to-0.0625 permanent-tail monetary and 35-second cadence freeze
+# Active monetary specification: November 2026 35-second launch policy
+# 2026-11-30: pre-mainnet reset adopts 35-second blocks, seven 1,000,000-block eras, 8 ATHO initial subsidy, 0.0625 ATHO permanent tail, and 200-confirmation coinbase maturity.
+# 2026-12-10: typed dual signatures and shared work budget; monetary amounts and cadence unchanged.
+# Subsidy source change is test-only: constant assertions are evaluated at compile time for current Clippy.
+# ASWB changes only the work limit/comment in constants.rs; subsidy, maturity and cadence unchanged.
+ea7ce6e61b587f592bc1db13a0bc69522324826baa00c9ea4ea8aa47921baacf  crates/atho-core/src/constants.rs
+ac1c2b8d3cedefbb56869b3b6ecc6be73732124809a469d68a535c010141d945  crates/atho-core/src/consensus/subsidy.rs

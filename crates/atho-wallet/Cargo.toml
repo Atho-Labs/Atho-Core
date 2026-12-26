@@ -1,0 +1,61 @@
+[package]
+name = "atho-wallet"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["native"]
+native = ["dep:atho-rpc", "dep:atho-storage", "dep:fs2"]
+
+[dependencies]
+atho-core = { path = "../atho-core" }
+atho-crypto = { path = "../atho-crypto" }
+atho-errors = { path = "../atho-errors" }
+atho-rpc = { path = "../atho-rpc", optional = true }
+atho-storage = { path = "../atho-storage", optional = true }
+# Explicit feature unification enables upstream expanded-key and authenticator
+# cleanup, not just wiping our PBKDF2 output buffer.
+aes = { version = "0.8", features = ["zeroize"] }
+aes-gcm = { version = "0.10", features = ["zeroize"] }
+ghash = { version = "0.5", features = ["zeroize"] }
+polyval = { version = "0.6", features = ["zeroize"] }
+bincode = "1"
+hex = "0.4"
+getrandom = "0.2"
+fs2 = { version = "0.4", optional = true }
+pbkdf2 = "0.12"
+rayon = "1"
+serde_json.workspace = true
+sha2 = "0.10"
+thiserror = "1"
+url = "2"
+zeroize = { version = "1", features = ["zeroize_derive"] }
+serde = { version = "1", features = ["derive"] }
+serde-big-array = "0.5"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }
+web-time = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+atho-node = { path = "../atho-node", features = ["devtools"] }
+criterion = "0.5"
+
+[[bench]]
+name = "datafile_hot_paths"
+harness = false
+required-features = ["native"]
+
+[[bin]]
+name = "atho-address"
+path = "src/bin/atho-address.rs"
+required-features = ["native"]
+
+[[bin]]
+name = "atho-wallet"
+path = "src/bin/atho-wallet.rs"
+required-features = ["native"]

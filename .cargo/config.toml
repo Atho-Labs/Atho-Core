@@ -1,0 +1,5 @@
+[build]
+# RUSTSEC-2026-0620: use the documented unaffected backend, including when
+# maintainers deliberately compile on a different CPU/toolchain. Wire formats,
+# keys and signature profiles are unchanged. Review before changing this policy.
+rustflags = ["--cfg", 'curve25519_dalek_backend="serial"']

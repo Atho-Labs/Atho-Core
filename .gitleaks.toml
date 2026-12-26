@@ -1,0 +1,14 @@
+title = "Atho repository secret scanning"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "RFC 6455 public sample nonce in WebSocket protocol tests, not a credential"
+condition = "AND"
+paths = ['''(^|/)crates/atho-node/src/api\.rs$''']
+regexTarget = "secret"
+regexes = ['''^dGhlIHNhbXBsZSBub25jZQ={0,2}$''']

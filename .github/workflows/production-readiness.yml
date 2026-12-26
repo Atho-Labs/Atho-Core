@@ -1,0 +1,300 @@
+name: Atho Production Readiness
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-audit:
+    name: Dependency advisory review
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Enforce the reviewed backend and exception policy
+        run: python3 -m unittest tests.test_release_crypto_policy
+      - name: Audit Rust dependencies
+        uses: rustsec/audit-check@69366f33c96575abad1ee0dba8212993eecbe998 # v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          # Reference builds force the unaffected serial backend; the locked
+          # dependency is used only through the unaffected X25519 API.
+          ignore: RUSTSEC-2026-0620
+
+  quick-linux:
+    name: Quick Linux Validation
+    runs-on: ubuntu-latest
+    env:
+      RUST_TEST_THREADS: '1'
+      RUSTFLAGS: '--cfg curve25519_dalek_backend="serial"'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@1.95.0
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run formatting and core lint gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets -- -D warnings -A clippy::manual_is_multiple_of -A clippy::assertions_on_constants
+
+      - name: Install documentation test Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install supply-model rendering dependency
+        run: python -m pip install reportlab==4.5.0
+
+      - name: Run Python release and documentation tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
+          python3 scripts/verify_consensus_freeze.py
+          python3 scripts/verify_fn_dsa_vendor.py
+
+      - name: Build lifecycle-test node and miner from this checkout
+        run: cargo build --locked -p atho-node --bin athod --bin atho-mine
+
+      - name: Build-check fuzz targets
+        shell: bash
+        run: cargo check --manifest-path fuzz/Cargo.toml --all-targets
+
+      - name: Run fast deterministic suites
+        shell: bash
+        env:
+          ATHO_NODE_BIN: ${{ github.workspace }}/target/debug/athod
+          ATHO_MINER_BIN: ${{ github.workspace }}/target/debug/atho-mine
+        run: |
+          set -euo pipefail
+          cargo test -p atho-node
+          cargo test -p atho-errors
+          cargo test -p atho-core
+          cargo test -p atho-crypto
+          cargo test -p atho-release
+          cargo test -p atho-storage
+          cargo test -p atho-p2p
+          cargo test -p atho-rpc
+          cargo test -p atho-wallet
+          cargo test -p atho-qt
+          cargo test -p atho-gpu-native
+          cargo test -p atho-installer
+
+      - name: Check browser wallet library without native services
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup target add wasm32-unknown-unknown
+          cargo check --locked -p atho-wallet --no-default-features --lib --target wasm32-unknown-unknown
+
+      - name: Verify real dual-profile release workflow with temporary keys
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --locked -p atho-release
+          ATHO_DUAL_RELEASE_SIGNER="$PWD/target/debug/atho-release" \
+            python3 -m unittest discover -s tests -p test_dual_release.py -v
+
+  falcon-reference-oracle:
+    name: Independent Falcon C Oracle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@1.95.0
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2
+
+      - name: Verify frozen vendor and bidirectional C vectors
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/verify_fn_dsa_vendor.py
+          scripts/verify_falcon_c_reference.sh
+
+  benchmark-smoke:
+    name: Benchmark Smoke
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@1.95.0
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run end-to-end benchmark smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          cargo run -p atho-node --bin atho-benchmark --features devtools --release -- --network regnet --tx-count 64 --samples 1 --output artifacts/atho-benchmark.md
+
+      - name: Run wallet persistence benchmark
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo bench -p atho-wallet --bench datafile_hot_paths -- --noplot
+
+      - name: Upload benchmark artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: atho-benchmark-artifacts
+          path: artifacts/
+
+  nightly-hardening:
+    name: Nightly Hardening
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@1.95.0
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run workspace test suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --workspace
+
+      - name: Run pruning and snapshot regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test -p atho-node prunetest_node_mines_and_restarts_in_an_isolated_database_root
+          cargo test -p atho-storage prune --lib -- --test-threads=1
+          cargo test -p atho-storage max_reorg_depth_ --lib
+          cargo test -p atho-storage snapshot_bundle_uses_canonical_storage_after_pruning_memory_tail
+
+      - name: Run forced reorg depth matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release -p atho-storage forced_reorgs_converge_at_depths_one_two_six_and_twenty -- --test-threads=1
+
+      - name: Run network convergence regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test -p atho-node tcp_runtime_25_node_cluster_converges_restarts_and_recovers
+
+      - name: Run all fuzz targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install nightly --profile minimal
+          cargo install cargo-fuzz --locked
+          targets=(
+            p2p_frame_decode p2p_message_roundtrip tx_witness_parse tx_decode
+            tx_roundtrip sighash block_decode block_template_decode block_validate
+            mempool_admission compact_block_reconstruct network_message_decode
+            rpc_request_decode address_decode wallet_spend_fee_modes
+            spend_validation_mutations falcon_profile_mutations
+          )
+          for target in "${targets[@]}"; do
+            cargo +nightly fuzz run "$target" -- -max_total_time=30
+          done
+
+      - name: Run extended Falcon witness mutation campaigns
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo +nightly fuzz run tx_witness_parse -- -max_total_time=900
+          cargo +nightly fuzz run spend_validation_mutations -- -max_total_time=900
+          cargo +nightly fuzz run falcon_profile_mutations -- -max_total_time=900
+
+  cross-os-node-smoke:
+    name: Cross-OS Node Smoke (${{ matrix.os }})
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - macos-latest
+          - windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@1.95.0
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build node binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build -p atho-node --bin athod
+          cargo build -p atho-node --bin atho-mine
+          cargo build -p atho-release
+
+      - name: Run prune-test CLI smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test -p atho-node config_loader_accepts_prunetest_network_from_env
+          cargo test -p atho-node runtime_cli_accepts_prunetest_network
+          cargo test -p atho-node miner_cli_accepts_prunetest_shorthand
+
+  manual-release-campaigns:
+    name: Manual Release Campaigns
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@1.95.0
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run real-PoW desktop wallet lifecycle
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test -p atho-qt --lib app::tests::full_local_wallet_lifecycle_mines_sends_restarts_and_keeps_tip_synced -- --ignored --exact --test-threads=1
+
+      - name: Run release-scale wallet recovery campaign
+        shell: bash
+        env:
+          RAYON_NUM_THREADS: "2"
+        run: |
+          set -euo pipefail
+          cargo test -p atho-wallet --lib wallet::tests::wallet_recovery_campaign_100_of_100_per_word_count_and_network -- --ignored --exact --test-threads=1

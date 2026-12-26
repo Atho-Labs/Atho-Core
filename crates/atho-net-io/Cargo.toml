@@ -1,0 +1,10 @@
+[package]
+name = "atho-net-io"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+socket2 = "=0.6.5"

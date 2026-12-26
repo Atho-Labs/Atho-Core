@@ -1,0 +1,220 @@
+name: Atho Deep Analysis
+
+on:
+  schedule:
+    - cron: "41 8 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  address-sanitizer:
+    name: Address Sanitizer
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install nightly Rust
+        uses: dtolnay/rust-toolchain@nightly
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run memory-sensitive networking tests
+        env:
+          ASAN_OPTIONS: detect_leaks=1
+          RUSTFLAGS: -Zsanitizer=address
+          RUSTDOCFLAGS: -Zsanitizer=address
+        run: |
+          set -euo pipefail
+          cargo +nightly test -p atho-p2p --lib --target x86_64-unknown-linux-gnu
+          cargo +nightly test -p atho-node --lib tcp_p2p::tests --target x86_64-unknown-linux-gnu -- --test-threads=1
+          cargo +nightly test -p atho-crypto --all-targets --target x86_64-unknown-linux-gnu
+
+  falcon-avx2:
+    name: Falcon AVX2 Runtime Gate
+    runs-on: ubuntu-latest
+    env:
+      ATHO_REQUIRE_AVX2: "1"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Require AVX2 runner
+        run: grep -qw avx2 /proc/cpuinfo
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run optimized backend KAT and integration gates
+        run: |
+          set -euo pipefail
+          cargo test --release -p atho-crypto --all-targets
+          cargo test --release --manifest-path vendor/fn-dsa/fn-dsa-kgen/Cargo.toml --all-targets
+          cargo test --release --manifest-path vendor/fn-dsa/fn-dsa-sign/Cargo.toml --all-targets
+          cargo test --release --manifest-path vendor/fn-dsa/fn-dsa-vrfy/Cargo.toml --all-targets
+
+  falcon-scalar:
+    name: Falcon Forced Scalar Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run every portable implementation without AVX2
+        run: |
+          set -euo pipefail
+          for package in fn-dsa-comm fn-dsa-kgen fn-dsa-sign fn-dsa-vrfy; do
+            cargo test --release --manifest-path "vendor/fn-dsa/$package/Cargo.toml" \
+              --all-targets --features no_avx2
+          done
+
+  falcon-aarch64-neon:
+    name: Falcon AArch64 NEON Gate
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run native AArch64 Falcon suites
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          cargo test --release -p atho-crypto --all-targets
+          cargo test --release --manifest-path vendor/fn-dsa/fn-dsa-kgen/Cargo.toml --all-targets
+          cargo test --release --manifest-path vendor/fn-dsa/fn-dsa-sign/Cargo.toml --all-targets
+          cargo test --release --manifest-path vendor/fn-dsa/fn-dsa-vrfy/Cargo.toml --all-targets
+
+  falcon-i686-sse2:
+    name: Falcon 32-bit x86 SSE2 Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install 32-bit system libraries
+        run: sudo apt-get update && sudo apt-get install --yes gcc-multilib
+
+      - name: Install Rust i686 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: i686-unknown-linux-gnu
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run native 32-bit SSE2 suites
+        env:
+          RUSTFLAGS: -C target-feature=+sse2
+        run: |
+          set -euo pipefail
+          cargo test --release -p atho-crypto --all-targets --target i686-unknown-linux-gnu
+          cargo test --release --manifest-path vendor/fn-dsa/fn-dsa-kgen/Cargo.toml \
+            --all-targets --target i686-unknown-linux-gnu
+          cargo test --release --manifest-path vendor/fn-dsa/fn-dsa-sign/Cargo.toml \
+            --all-targets --target i686-unknown-linux-gnu
+          cargo test --release --manifest-path vendor/fn-dsa/fn-dsa-vrfy/Cargo.toml \
+            --all-targets --target i686-unknown-linux-gnu
+
+  miri:
+    name: Miri Consensus Math
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install nightly Rust with Miri
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: miri
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run pure consensus and transaction checks under Miri
+        run: |
+          set -euo pipefail
+          cargo +nightly miri test -p atho-core --lib consensus::block_size::tests
+          cargo +nightly miri test -p atho-core --lib consensus::pow::tests
+          cargo +nightly miri test -p atho-core --lib transaction::tests
+
+  coverage:
+    name: Line And Branch Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install nightly Rust with coverage tools
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: llvm-tools-preview
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-llvm-cov
+        run: cargo install cargo-llvm-cov --locked
+
+      - name: Generate line and branch coverage
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          cargo +nightly llvm-cov -p atho-p2p -p atho-node --lib --branch --lcov --output-path artifacts/coverage.lcov
+          cargo +nightly llvm-cov report --branch > artifacts/coverage.txt
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: atho-line-branch-coverage
+          path: artifacts/coverage.*
+
+  mutation:
+    name: Focused Mutation Report
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-mutants
+        run: cargo install cargo-mutants --locked
+
+      - name: Exercise P2P admission and resource-accounting mutants
+        continue-on-error: true
+        run: |
+          cargo mutants -p atho-p2p \
+            --file 'crates/atho-p2p/src/address_manager.rs' \
+            --file 'crates/atho-p2p/src/banlist.rs' \
+            --file 'crates/atho-p2p/src/resource.rs' \
+            --timeout 180 --jobs 2
+
+      - name: Upload mutation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: atho-p2p-mutation-report
+          path: mutants.out/
+          if-no-files-found: warn

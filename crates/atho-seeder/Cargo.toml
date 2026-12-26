@@ -1,0 +1,17 @@
+[package]
+name = "atho-seeder"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+atho-core = { path = "../atho-core" }
+atho-crypto = { path = "../atho-crypto" }
+atho-p2p = { path = "../atho-p2p" }
+hex = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json.workspace = true
+
+[[bin]]
+name = "atho-seeder"
+path = "src/main.rs"

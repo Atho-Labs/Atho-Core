@@ -1,0 +1,97 @@
+name: Native release candidates (unsigned)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-22.04, platform: linux-x86_64}
+          - {runner: ubuntu-24.04-arm, platform: linux-aarch64}
+          - {runner: windows-2025, platform: windows-x86_64}
+          - {runner: macos-26, platform: darwin-aarch64}
+          - {runner: macos-26-intel, platform: darwin-x86_64}
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_BUILD_JOBS: '2'
+      PYTHONUTF8: '1'
+      RUSTFLAGS: '--cfg curve25519_dalek_backend="serial"'
+      # Test fixtures mutate process-wide environment variables. Serialize test
+      # cases, not the worker threads exercised inside each concurrency test.
+      RUST_TEST_THREADS: '1'
+      MACOSX_DEPLOYMENT_TARGET: '15.0'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable action
+        with:
+          toolchain: '1.95.0'
+      - name: Linux native desktop dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libgtk-3-dev libudev-dev libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev libxcursor-dev libvulkan-dev
+      - name: Check version, genesis and packaging policy
+        shell: bash
+        run: |
+          python3 -m unittest tests.test_mainnet_genesis tests.test_release_checksums tests.test_native_release_package tests.test_dual_release tests.test_repository_hygiene
+          python3 scripts/verify_fn_dsa_vendor.py
+      - name: Socket deadline preflight
+        shell: bash
+        run: cargo test --locked -p atho-net-io
+      - name: Build every normal native executable
+        shell: bash
+        run: cargo build --locked --release --workspace --bins
+      - name: Native library regression tests
+        shell: bash
+        env:
+          ATHO_DB_CACHE_BYTES: '67108864'
+          ATHO_NODE_BIN: ${{ github.workspace }}/target/release/athod${{ runner.os == 'Windows' && '.exe' || '' }}
+          ATHO_MINER_BIN: ${{ github.workspace }}/target/release/atho-mine${{ runner.os == 'Windows' && '.exe' || '' }}
+        run: python3 scripts/run_native_tests.py --workspace
+      # The workspace run includes node/storage and desktop path/lifecycle
+      # regressions; do not run those same suites twice on every native runner.
+      - name: Mainnet genesis entrypoint contract
+        shell: bash
+        env:
+          ATHO_DB_CACHE_BYTES: '67108864'
+        run: cargo test --locked -p atho-storage --test mainnet_genesis_contract
+      - name: Real dual-signature functional self-tests using disposable keys
+        shell: bash
+        run: |
+          cargo test --locked -p atho-release
+          ATHO_DUAL_RELEASE_SIGNER="$GITHUB_WORKSPACE/target/release/atho-release${{ runner.os == 'Windows' && '.exe' || '' }}" python3 -m unittest tests.test_dual_release
+      - name: Package and recheck every binary checksum
+        shell: bash
+        run: python3 scripts/package_native_release.py --platform '${{ matrix.platform }}'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: atho-v1.0.0-${{ matrix.platform }}-unsigned
+          path: dist/native/*
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+# No deployment permission, production signing keys or automatic GitHub release.
+# Native build/test success is not GPU-hardware qualification, Apple notarization,
+# Windows Authenticode or completion of the mainnet readiness checklist.

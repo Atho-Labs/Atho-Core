@@ -1,0 +1,66 @@
+[
+  {
+    "network": "mainnet",
+    "network_id": 1,
+    "genesis_hash": "000049dbe2985cfffd77f44f96633536f97b2c7a8b125664dd2be4a9e96dfe21651222880fe5d5c45402084c066072a7",
+    "lock": "014242424242424242424242424242424242424242424242424242424242424242",
+    "address": "A2AfW9nJb7xdPrSwwpeThAUkFuW5ECWSVvmwhQfCX8aWUx69hhQVM",
+    "typo_check": "AW-2698-7146-3836"
+  },
+  {
+    "network": "mainnet",
+    "network_id": 1,
+    "genesis_hash": "000049dbe2985cfffd77f44f96633536f97b2c7a8b125664dd2be4a9e96dfe21651222880fe5d5c45402084c066072a7",
+    "lock": "024242424242424242424242424242424242424242424242424242424242424242",
+    "address": "A2HZfb9H9eRWPkAdtmVnJzZYrd48p6Dthhrz9rT5jsdM39P9VBcQS",
+    "typo_check": "EZ-2068-0638-4376"
+  },
+  {
+    "network": "testnet",
+    "network_id": 2,
+    "genesis_hash": "00006f7abea3c676bff95b632e00dc0c4a4a2d1ba9339e54b288b650ffcd4cbec7ea46c09ec3331c35070eede5750786",
+    "lock": "014242424242424242424242424242424242424242424242424242424242424242",
+    "address": "T2AfW9nJb7xdPrSwwpeThAUkFuW5ECWSVvmwhQfCX8aWUx6AhQ5Jh",
+    "typo_check": "RD-9844-9845-9600"
+  },
+  {
+    "network": "testnet",
+    "network_id": 2,
+    "genesis_hash": "00006f7abea3c676bff95b632e00dc0c4a4a2d1ba9339e54b288b650ffcd4cbec7ea46c09ec3331c35070eede5750786",
+    "lock": "024242424242424242424242424242424242424242424242424242424242424242",
+    "address": "T2HZfb9H9eRWPkAdtmVnJzZYrd48p6Dthhrz9rT5jsdM39P6GPP99",
+    "typo_check": "CR-8362-2551-8217"
+  },
+  {
+    "network": "regnet",
+    "network_id": 3,
+    "genesis_hash": "0000f3cc3368e2413e8428680d352a6809787afeea952b07c631c6cd6e3049ca64b873918e2a6d3324a8a15f724b5823",
+    "lock": "014242424242424242424242424242424242424242424242424242424242424242",
+    "address": "R2AfW9nJb7xdPrSwwpeThAUkFuW5ECWSVvmwhQfCX8aWUx68suVUm",
+    "typo_check": "QV-3912-8812-9478"
+  },
+  {
+    "network": "regnet",
+    "network_id": 3,
+    "genesis_hash": "0000f3cc3368e2413e8428680d352a6809787afeea952b07c631c6cd6e3049ca64b873918e2a6d3324a8a15f724b5823",
+    "lock": "024242424242424242424242424242424242424242424242424242424242424242",
+    "address": "R2HZfb9H9eRWPkAdtmVnJzZYrd48p6Dthhrz9rT5jsdM39P9Jz67C",
+    "typo_check": "QY-2089-9892-8596"
+  },
+  {
+    "network": "prunetest",
+    "network_id": 4,
+    "genesis_hash": "0000098d6a6791a96a2506fc09c8cc7eb7c53583a00430f9af3a606174c7c225455ffb94b14f5c3c41d3f9b67d5c9317",
+    "lock": "014242424242424242424242424242424242424242424242424242424242424242",
+    "address": "P2AfW9nJb7xdPrSwwpeThAUkFuW5ECWSVvmwhQfCX8aWUx66h7vs3",
+    "typo_check": "OI-2771-8766-9744"
+  },
+  {
+    "network": "prunetest",
+    "network_id": 4,
+    "genesis_hash": "0000098d6a6791a96a2506fc09c8cc7eb7c53583a00430f9af3a606174c7c225455ffb94b14f5c3c41d3f9b67d5c9317",
+    "lock": "024242424242424242424242424242424242424242424242424242424242424242",
+    "address": "P2HZfb9H9eRWPkAdtmVnJzZYrd48p6Dthhrz9rT5jsdM39P4hWfDE",
+    "typo_check": "RW-8718-3183-5401"
+  }
+]
