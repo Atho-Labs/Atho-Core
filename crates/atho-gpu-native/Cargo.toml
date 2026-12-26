@@ -1,0 +1,18 @@
+[package]
+name = "atho-gpu-native"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = []
+gpu-native = []
+
+[dependencies]
+atho-core = { path = "../atho-core" }
+atho-errors = { path = "../atho-errors" }
+thiserror = "1"
+
+[build-dependencies]
+atho-core = { path = "../atho-core" }
+cc = "1"

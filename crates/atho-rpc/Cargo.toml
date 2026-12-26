@@ -1,0 +1,14 @@
+[package]
+name = "atho-rpc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+atho-core = { path = "../atho-core" }
+atho-errors = { path = "../atho-errors" }
+atho-storage = { path = "../atho-storage" }
+serde = { version = "1", features = ["derive"] }
+serde-big-array = "0.5"
+serde_json.workspace = true
+thiserror = "1"

@@ -1,0 +1,5 @@
+# Historical public NTRU test-vector pkeys, not private keys or API credentials.
+# Exact finding fingerprints only; no whole-file, directory or commit exemption.
+fedf409832381ecc3f7a188885e1e369415abedf:Falcon 512 /test_falcon.c:generic-api-key:226
+fedf409832381ecc3f7a188885e1e369415abedf:Falcon 512 /test_falcon.c:generic-api-key:419
+fedf409832381ecc3f7a188885e1e369415abedf:Falcon 512 /test_falcon.c:generic-api-key:814

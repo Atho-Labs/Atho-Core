@@ -1,0 +1,96 @@
+[package]
+name = "atho-node"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = []
+devtools = []
+gpu-native = ["dep:atho-gpu-native", "atho-gpu-native/gpu-native"]
+
+[dependencies]
+atho-net-io = { path = "../atho-net-io" }
+atho-core = { path = "../atho-core" }
+atho-crypto = { path = "../atho-crypto" }
+atho-errors = { path = "../atho-errors" }
+atho-gpu-native = { path = "../atho-gpu-native", optional = true }
+atho-p2p = { path = "../atho-p2p" }
+atho-rpc = { path = "../atho-rpc" }
+atho-storage = { path = "../atho-storage" }
+atho-wallet = { path = "../atho-wallet" }
+rayon = "1"
+hex = "0.4"
+num-bigint = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json.workspace = true
+serde-big-array = "0.5"
+bincode = "1"
+thiserror = "1"
+get_if_addrs = "0.5"
+tiny_http = "0.12"
+getrandom = "0.2"
+hmac = "0.12"
+sha2 = "0.10"
+sha3 = "0.10"
+subtle = "2"
+zstd = "0.13.4"
+portmapper = { version = "0.19.3", default-features = false }
+tokio = { version = "1", features = ["rt", "time", "sync"] }
+url = "2"
+base64 = "0.22"
+sha1 = "0.10"
+tungstenite = { version = "0.24", default-features = false }
+
+[[bin]]
+name = "athod"
+path = "src/bin/athod.rs"
+
+[[bin]]
+name = "atho-mine"
+path = "src/bin/atho-mine.rs"
+
+[[bin]]
+name = "atho-attack"
+path = "src/bin/atho-attack.rs"
+required-features = ["devtools"]
+
+[[bin]]
+name = "atho-adversarial"
+path = "src/bin/atho-adversarial.rs"
+required-features = ["devtools"]
+
+[[bin]]
+name = "atho-net-attack"
+path = "src/bin/atho-net-attack.rs"
+required-features = ["devtools"]
+
+[[bin]]
+name = "atho-benchmark"
+path = "src/bin/atho-benchmark.rs"
+required-features = ["devtools"]
+
+[[bin]]
+name = "atho-scale-benchmark"
+path = "src/bin/atho-scale-benchmark.rs"
+required-features = ["devtools"]
+
+[[bin]]
+name = "atho-cli"
+path = "src/bin/atho-cli.rs"
+
+[[bin]]
+name = "atho-snapshot"
+path = "src/bin/atho-snapshot.rs"
+
+[[bin]]
+name = "atho-pool"
+path = "src/bin/atho-pool.rs"
+
+[[bin]]
+name = "atho-observer"
+path = "src/bin/atho-observer.rs"
+
+[[bin]]
+name = "atho-block-audit"
+path = "src/bin/atho-block-audit.rs"

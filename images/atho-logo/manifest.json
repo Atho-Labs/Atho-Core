@@ -1,0 +1,272 @@
+{
+  "designs": [
+    {
+      "name": "pay-with-atho-black",
+      "label": "Pay with ATHO",
+      "svg": "svg/pay-with-atho-black.svg",
+      "pngs": [
+        {
+          "path": "png/pay-with-atho-black-320x80.png",
+          "width": 320,
+          "height": 80
+        },
+        {
+          "path": "png/pay-with-atho-black-640x160.png",
+          "width": 640,
+          "height": 160
+        },
+        {
+          "path": "png/pay-with-atho-black-1280x320.png",
+          "width": 1280,
+          "height": 320
+        },
+        {
+          "path": "png/pay-with-atho-black-2560x640.png",
+          "width": 2560,
+          "height": 640
+        },
+        {
+          "path": "png/pay-with-atho-black-5120x1280.png",
+          "width": 5120,
+          "height": 1280
+        }
+      ]
+    },
+    {
+      "name": "pay-with-atho-white",
+      "label": "Pay with ATHO",
+      "svg": "svg/pay-with-atho-white.svg",
+      "pngs": [
+        {
+          "path": "png/pay-with-atho-white-320x80.png",
+          "width": 320,
+          "height": 80
+        },
+        {
+          "path": "png/pay-with-atho-white-640x160.png",
+          "width": 640,
+          "height": 160
+        },
+        {
+          "path": "png/pay-with-atho-white-1280x320.png",
+          "width": 1280,
+          "height": 320
+        },
+        {
+          "path": "png/pay-with-atho-white-2560x640.png",
+          "width": 2560,
+          "height": 640
+        },
+        {
+          "path": "png/pay-with-atho-white-5120x1280.png",
+          "width": 5120,
+          "height": 1280
+        }
+      ]
+    },
+    {
+      "name": "atho-accepted-here-black",
+      "label": "ATHO accepted here",
+      "svg": "svg/atho-accepted-here-black.svg",
+      "pngs": [
+        {
+          "path": "png/atho-accepted-here-black-480x140.png",
+          "width": 480,
+          "height": 140
+        },
+        {
+          "path": "png/atho-accepted-here-black-960x280.png",
+          "width": 960,
+          "height": 280
+        },
+        {
+          "path": "png/atho-accepted-here-black-1920x560.png",
+          "width": 1920,
+          "height": 560
+        },
+        {
+          "path": "png/atho-accepted-here-black-3840x1120.png",
+          "width": 3840,
+          "height": 1120
+        },
+        {
+          "path": "png/atho-accepted-here-black-5760x1680.png",
+          "width": 5760,
+          "height": 1680
+        }
+      ]
+    },
+    {
+      "name": "atho-accepted-here-white",
+      "label": "ATHO accepted here",
+      "svg": "svg/atho-accepted-here-white.svg",
+      "pngs": [
+        {
+          "path": "png/atho-accepted-here-white-480x140.png",
+          "width": 480,
+          "height": 140
+        },
+        {
+          "path": "png/atho-accepted-here-white-960x280.png",
+          "width": 960,
+          "height": 280
+        },
+        {
+          "path": "png/atho-accepted-here-white-1920x560.png",
+          "width": 1920,
+          "height": 560
+        },
+        {
+          "path": "png/atho-accepted-here-white-3840x1120.png",
+          "width": 3840,
+          "height": 1120
+        },
+        {
+          "path": "png/atho-accepted-here-white-5760x1680.png",
+          "width": 5760,
+          "height": 1680
+        }
+      ]
+    },
+    {
+      "name": "accepted-here-round-black",
+      "label": "ATHO accepted here",
+      "svg": "svg/accepted-here-round-black.svg",
+      "pngs": [
+        {
+          "path": "png/accepted-here-round-black-256x256.png",
+          "width": 256,
+          "height": 256
+        },
+        {
+          "path": "png/accepted-here-round-black-512x512.png",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "path": "png/accepted-here-round-black-1024x1024.png",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "path": "png/accepted-here-round-black-2048x2048.png",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "path": "png/accepted-here-round-black-4096x4096.png",
+          "width": 4096,
+          "height": 4096
+        }
+      ]
+    },
+    {
+      "name": "accepted-here-round-white",
+      "label": "ATHO accepted here",
+      "svg": "svg/accepted-here-round-white.svg",
+      "pngs": [
+        {
+          "path": "png/accepted-here-round-white-256x256.png",
+          "width": 256,
+          "height": 256
+        },
+        {
+          "path": "png/accepted-here-round-white-512x512.png",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "path": "png/accepted-here-round-white-1024x1024.png",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "path": "png/accepted-here-round-white-2048x2048.png",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "path": "png/accepted-here-round-white-4096x4096.png",
+          "width": 4096,
+          "height": 4096
+        }
+      ]
+    },
+    {
+      "name": "accepted-here-square-black",
+      "label": "ATHO accepted here",
+      "svg": "svg/accepted-here-square-black.svg",
+      "pngs": [
+        {
+          "path": "png/accepted-here-square-black-256x256.png",
+          "width": 256,
+          "height": 256
+        },
+        {
+          "path": "png/accepted-here-square-black-512x512.png",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "path": "png/accepted-here-square-black-1024x1024.png",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "path": "png/accepted-here-square-black-2048x2048.png",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "path": "png/accepted-here-square-black-4096x4096.png",
+          "width": 4096,
+          "height": 4096
+        }
+      ]
+    },
+    {
+      "name": "accepted-here-square-white",
+      "label": "ATHO accepted here",
+      "svg": "svg/accepted-here-square-white.svg",
+      "pngs": [
+        {
+          "path": "png/accepted-here-square-white-256x256.png",
+          "width": 256,
+          "height": 256
+        },
+        {
+          "path": "png/accepted-here-square-white-512x512.png",
+          "width": 512,
+          "height": 512
+        },
+        {
+          "path": "png/accepted-here-square-white-1024x1024.png",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "path": "png/accepted-here-square-white-2048x2048.png",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "path": "png/accepted-here-square-white-4096x4096.png",
+          "width": 4096,
+          "height": 4096
+        }
+      ]
+    }
+  ],
+  "source_logo_sha256": "9e31e50bb6fdb915ce5ecd7f3e3b166e92903e5af0c73099ffdc92f61cdbb89a",
+  "vector_master_sha256": "e3abaa6b5579a55d813c2dfce8cdfb05c4e718bd157e29a7fadb59ea23001c06",
+  "logo_sizes": [
+    32,
+    64,
+    128,
+    256,
+    512,
+    1024,
+    2048,
+    4096
+  ]
+}

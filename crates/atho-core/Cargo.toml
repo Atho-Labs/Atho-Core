@@ -1,0 +1,26 @@
+[package]
+name = "atho-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+atho-errors = { path = "../atho-errors" }
+getrandom = "0.2"
+hex = "0.4"
+hex-literal = "0.4"
+num-bigint = "0.4"
+num-traits = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde-big-array = "0.5"
+sha3 = "0.10"
+thiserror = "1"
+zeroize = { version = "1", features = ["zeroize_derive"] }
+
+[dev-dependencies]
+criterion = "0.5"
+serde_json.workspace = true
+
+[[bench]]
+name = "hot_paths"
+harness = false

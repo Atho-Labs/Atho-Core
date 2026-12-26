@@ -1,0 +1,72 @@
+[
+  {
+    "network": "mainnet",
+    "network_id": 1,
+    "genesis_hash": "000049dbe2985cfffd77f44f96633536f97b2c7a8b125664dd2be4a9e96dfe21651222880fe5d5c45402084c066072a7",
+    "payload": "0000000000000000000000000000000000000000000000000000000000000000",
+    "expected": "NV-8847-9410-7701"
+  },
+  {
+    "network": "mainnet",
+    "network_id": 1,
+    "genesis_hash": "000049dbe2985cfffd77f44f96633536f97b2c7a8b125664dd2be4a9e96dfe21651222880fe5d5c45402084c066072a7",
+    "payload": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "expected": "ZG-8883-6545-4412"
+  },
+  {
+    "network": "testnet",
+    "network_id": 2,
+    "genesis_hash": "00006f7abea3c676bff95b632e00dc0c4a4a2d1ba9339e54b288b650ffcd4cbec7ea46c09ec3331c35070eede5750786",
+    "payload": "0000000000000000000000000000000000000000000000000000000000000000",
+    "expected": "WS-1378-8634-3178"
+  },
+  {
+    "network": "testnet",
+    "network_id": 2,
+    "genesis_hash": "00006f7abea3c676bff95b632e00dc0c4a4a2d1ba9339e54b288b650ffcd4cbec7ea46c09ec3331c35070eede5750786",
+    "payload": "4242424242424242424242424242424242424242424242424242424242424242",
+    "expected": "RD-9844-9845-9600"
+  },
+  {
+    "network": "regnet",
+    "network_id": 3,
+    "genesis_hash": "0000f3cc3368e2413e8428680d352a6809787afeea952b07c631c6cd6e3049ca64b873918e2a6d3324a8a15f724b5823",
+    "payload": "0000000000000000000000000000000000000000000000000000000000000000",
+    "expected": "LN-6254-6821-6041"
+  },
+  {
+    "network": "regnet",
+    "network_id": 3,
+    "genesis_hash": "0000f3cc3368e2413e8428680d352a6809787afeea952b07c631c6cd6e3049ca64b873918e2a6d3324a8a15f724b5823",
+    "payload": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+    "expected": "YX-1115-5525-2002"
+  },
+  {
+    "network": "prunetest",
+    "network_id": 4,
+    "genesis_hash": "0000098d6a6791a96a2506fc09c8cc7eb7c53583a00430f9af3a606174c7c225455ffb94b14f5c3c41d3f9b67d5c9317",
+    "payload": "0000000000000000000000000000000000000000000000000000000000000000",
+    "expected": "CY-8714-3058-1424"
+  },
+  {
+    "network": "prunetest",
+    "network_id": 4,
+    "genesis_hash": "0000098d6a6791a96a2506fc09c8cc7eb7c53583a00430f9af3a606174c7c225455ffb94b14f5c3c41d3f9b67d5c9317",
+    "payload": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+    "expected": "UI-5359-4060-4769"
+  },
+  {
+    "network": "mainnet",
+    "network_id": 1,
+    "genesis_hash": "000049dbe2985cfffd77f44f96633536f97b2c7a8b125664dd2be4a9e96dfe21651222880fe5d5c45402084c066072a7",
+    "payload": "1111111111111111111111111111111111111111111111111111111111111111",
+    "expected": "YA-1201-3714-9581"
+  },
+  {
+    "network": "regnet",
+    "network_id": 3,
+    "genesis_hash": "0000f3cc3368e2413e8428680d352a6809787afeea952b07c631c6cd6e3049ca64b873918e2a6d3324a8a15f724b5823",
+    "payload": "7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f",
+    "expected": "BA-4674-7128-1075"
+  }
+]

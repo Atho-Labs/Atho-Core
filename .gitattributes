@@ -1,0 +1,5 @@
+# Keep generated documents and source checksums identical across build hosts.
+* text=auto eol=lf
+*.pdf binary
+# Preserve the exact bytes authenticated by the pinned vendor checksum manifest.
+vendor/fn-dsa/** text eol=lf

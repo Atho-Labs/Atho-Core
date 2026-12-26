@@ -1,0 +1,71 @@
+[workspace]
+members = [
+  "crates/atho-net-io",
+  "crates/atho-errors",
+  "crates/atho-core",
+  "crates/atho-crypto",
+  "crates/atho-storage",
+  "crates/atho-wallet",
+  "crates/atho-p2p",
+  "crates/atho-seeder",
+  "crates/atho-rpc",
+  "crates/atho-gpu-native",
+  "crates/atho-node",
+  "crates/atho-qt",
+  "crates/atho-installer",
+  "crates/atho-release",
+]
+resolver = "2"
+exclude = ["vendor/fips205"]
+
+[workspace.dependencies]
+serde_json = "1.0.157"
+fips205 = { path = "vendor/fips205", version = "=0.5.0", default-features = false, features = ["slh-dsa-shake-128s"] }
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+incremental = false
+
+# Password and signature generics are instantiated in their calling crates.
+# Keep their real work factors practical in tests; retain debug assertions.
+[profile.test]
+opt-level = 1
+
+# Hash-based key generation and signing must remain usable in development tests.
+[profile.dev.package.fips205]
+opt-level = 3
+
+[profile.dev.package.sha3]
+opt-level = 3
+
+[profile.dev.package.keccak]
+opt-level = 3
+
+# Exercise the real password work factors without unoptimized digest loops in
+# development/tests. This does not alter iteration counts or release settings.
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.hmac]
+opt-level = 3
+
+[profile.dev.package.pbkdf2]
+opt-level = 3
+
+[profile.dev.package.fn-dsa-comm]
+opt-level = 3
+
+[profile.dev.package.fn-dsa-kgen]
+opt-level = 3
+
+[profile.dev.package.fn-dsa-sign]
+opt-level = 3
+
+[profile.dev.package.fn-dsa-vrfy]
+opt-level = 3
