@@ -23,7 +23,7 @@ serde_json = "1.0.157"
 fips205 = { path = "vendor/fips205", version = "=0.5.0", default-features = false, features = ["slh-dsa-shake-128s"] }
 
 [workspace.package]
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 license = "Apache-2.0"
 

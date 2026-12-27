@@ -82,11 +82,14 @@ jobs:
           cargo test --locked -p atho-release
           ATHO_DUAL_RELEASE_SIGNER="$GITHUB_WORKSPACE/target/release/atho-release${{ runner.os == 'Windows' && '.exe' || '' }}" python3 -m unittest tests.test_dual_release
       - name: Package and recheck every binary checksum
+        id: package
         shell: bash
-        run: python3 scripts/package_native_release.py --platform '${{ matrix.platform }}'
+        run: |
+          python3 scripts/package_native_release.py --platform '${{ matrix.platform }}'
+          python3 -c 'import os,tomllib; v=tomllib.load(open("Cargo.toml","rb"))["workspace"]["package"]["version"]; print("version="+v, file=open(os.environ["GITHUB_OUTPUT"],"a"))'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: atho-v1.0.0-${{ matrix.platform }}-unsigned
+          name: atho-v${{ steps.package.outputs.version }}-${{ matrix.platform }}-unsigned
           path: dist/native/*
           if-no-files-found: error
           retention-days: 14

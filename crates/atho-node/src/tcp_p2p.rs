@@ -2604,10 +2604,10 @@ fn poll_tip_announcements(
 ) -> Option<PendingTipAnnouncements> {
     let state = read_runtime_state(state);
     let tip_hash = state.tip_hash();
-    if !state.p2p_block_relay_ready() {
+    if tip_hash == last_announced_tip {
         return None;
     }
-    if tip_hash == last_announced_tip {
+    if !state.p2p_block_relay_ready() {
         return None;
     }
     let messages = if compact {

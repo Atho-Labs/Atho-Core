@@ -68,6 +68,30 @@ pub(crate) mod test_support {
                     .get_or_init(|| Mutex::new(()))
                     .lock()
                     .unwrap_or_else(|err| err.into_inner());
+                // Dependencies do not inherit this crate's cfg(test). Their
+                // default paths can therefore point at a real desktop wallet.
+                // Establish both roots before any test can invoke node/dev
+                // helpers; ATHO_DATA_DIR alone does not isolate wallet storage.
+                static ROOTS: OnceLock<()> = OnceLock::new();
+                ROOTS.get_or_init(|| {
+                    let root = std::env::temp_dir().join(format!(
+                        "atho-node-unit-{}-{}",
+                        std::process::id(),
+                        std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .expect("test clock")
+                            .as_nanos(),
+                    ));
+                    std::fs::create_dir_all(&root).expect("isolated test root");
+                    #[cfg(unix)]
+                    {
+                        use std::os::unix::fs::PermissionsExt;
+                        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700))
+                            .expect("private test root");
+                    }
+                    std::env::set_var(atho_storage::path::ATHO_DATA_DIR_ENV, root.join("node"));
+                    std::env::set_var(atho_storage::path::ATHO_WALLET_DIR_ENV, root.join("wallet"));
+                });
                 state.guard = Some(guard);
             }
             state.depth = state.depth.saturating_add(1);
@@ -90,5 +114,21 @@ pub(crate) mod test_support {
     #[allow(dead_code)]
     fn _lock_depth() -> usize {
         TEST_LOCK_STATE.with(|state| state.borrow().depth)
+    }
+
+    #[test]
+    fn unit_tests_isolate_node_and_wallet_roots() {
+        let _guard = acquire_global_test_lock();
+        let node = atho_storage::path::sandbox_root();
+        let wallet = atho_storage::path::wallet_root();
+        let root = node.parent().expect("test root");
+        assert!(root.starts_with(std::env::temp_dir()));
+        assert!(root
+            .file_name()
+            .expect("root name")
+            .to_string_lossy()
+            .starts_with("atho-node-unit-"));
+        assert_eq!(wallet, root.join("wallet"));
+        assert_eq!(node, root.join("node"));
     }
 }

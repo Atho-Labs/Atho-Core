@@ -1683,6 +1683,43 @@ impl Chainstate {
         self.chainwork.to_bytes_be()
     }
 
+    /// Exact canonical work strictly after `fork_height`, without reading bodies.
+    /// Persistent nodes retain cumulative work even when historical bodies are
+    /// pruned. Use that index instead of reloading the entire competing suffix
+    /// every time sync readiness or a buffered fork is inspected.
+    pub fn canonical_suffix_work(&self, fork_height: u64) -> Result<Option<BigUint>, StorageError> {
+        if fork_height > self.height {
+            return Ok(None);
+        }
+        if fork_height == self.height {
+            return Ok(Some(BigUint::default()));
+        }
+        if let Some(storage) = &self.storage {
+            let record = storage
+                .load_block_record_by_height(fork_height)?
+                .ok_or(StorageError::IncompleteBlockHistory)?;
+            if record.height != fork_height
+                || record.network != self.network
+                || !record.main_chain
+                || !record.fully_validated
+            {
+                return Err(StorageError::CorruptData);
+            }
+            let fork_work = BigUint::from_bytes_be(&record.chainwork);
+            if fork_work > self.chainwork {
+                return Err(StorageError::CorruptData);
+            }
+            return Ok(Some(&self.chainwork - fork_work));
+        }
+        let Some(index) = self.memory_block_index_for_height(fork_height) else {
+            return Ok(None);
+        };
+        if self.blocks.last().map(|block| block.header.height) != Some(self.height) {
+            return Ok(None);
+        }
+        Ok(Some(pow::accumulated_chain_work(&self.blocks[index + 1..])))
+    }
+
     pub fn insert_utxo(&mut self, entry: UtxoEntry) -> Result<(), StorageError> {
         self.utxos.insert(entry)
     }
@@ -3341,6 +3378,34 @@ mod tests {
         assert!(state.tip.is_some());
         assert_ne!(state.tip_hash, [0; 48]);
         assert_eq!(state.blocks().len(), 1);
+    }
+
+    #[test]
+    fn canonical_suffix_work_matches_body_sum_across_tip_changes() {
+        fn check(state: &Chainstate) {
+            for height in 0..=state.height {
+                let expected = pow::accumulated_chain_work(&state.blocks()[height as usize + 1..]);
+                assert_eq!(state.canonical_suffix_work(height).unwrap(), Some(expected));
+            }
+            assert!(state
+                .canonical_suffix_work(state.height + 1)
+                .unwrap()
+                .is_none());
+        }
+        let mut state = Chainstate::new(Network::Regnet);
+        check(&state);
+        for _ in 0..6 {
+            let block = build_coinbase_successor(&state);
+            state.connect_block(&block).expect("connect");
+            check(&state);
+        }
+        state.disconnect_last_block().expect("disconnect");
+        check(&state);
+        let timestamp = state.tip.as_ref().expect("tip").timestamp + 1;
+        let replacement =
+            build_coinbase_successor_with_script(&state, canonical_test_lock(17), timestamp);
+        state.connect_block(&replacement).expect("replace tip");
+        check(&state);
     }
 
     #[test]

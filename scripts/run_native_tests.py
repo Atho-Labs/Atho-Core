@@ -22,6 +22,15 @@ def library_packages(metadata):
                       for t in p['targets']))
 
 
+def isolated_environment(temporary):
+    root = Path(temporary)
+    return dict(os.environ, TMP=str(root), TEMP=str(root), TMPDIR=str(root),
+                ATHO_DATA_DIR=str(root / 'node'),
+                ATHO_WALLET_DIR=str(root / 'wallet'),
+                XDG_DATA_HOME=str(root / 'xdg-data'),
+                XDG_CONFIG_HOME=str(root / 'xdg-config'))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     selection = parser.add_mutually_exclusive_group(required=True)
@@ -41,7 +50,7 @@ def main():
     for package in packages:
         with tempfile.TemporaryDirectory(prefix='atho-native-',
                                          dir=os.environ.get('RUNNER_TEMP')) as temporary:
-            env = dict(os.environ, TMP=temporary, TEMP=temporary, TMPDIR=temporary)
+            env = isolated_environment(temporary)
             print(f'Native library tests: {package}', flush=True)
             result = subprocess.run(
                 ['cargo', 'test', '--locked', '-p', package, '--lib', '--no-fail-fast'],

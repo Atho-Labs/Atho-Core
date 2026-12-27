@@ -360,22 +360,18 @@ impl Node {
         let Some(fork_height) = self.known_block_height(&first.header.previous_block_hash) else {
             return false;
         };
-        let Some(fork_block) = self.block_by_height(fork_height) else {
-            return false;
-        };
-        if fork_block.header.block_hash() != first.header.previous_block_hash {
+        if self.block_hash_by_height(fork_height) != Some(first.header.previous_block_hash) {
             return false;
         }
+        self.canonical_suffix_work(fork_height)
+            .is_some_and(|current_work| pow::accumulated_chain_work(branch) > current_work)
+    }
 
-        let mut current_branch =
-            Vec::with_capacity(self.height().saturating_sub(fork_height) as usize);
-        for height in fork_height.saturating_add(1)..=self.height() {
-            let Some(block) = self.block_by_height(height) else {
-                return false;
-            };
-            current_branch.push(block);
-        }
-        pow::branch_is_preferred(branch, &current_branch)
+    pub(crate) fn canonical_suffix_work(&self, fork_height: u64) -> Option<num_bigint::BigUint> {
+        self.chainstate
+            .canonical_suffix_work(fork_height)
+            .ok()
+            .flatten()
     }
 
     pub fn block_record_by_hash(&self, block_hash: [u8; 48]) -> Option<BlockArchiveRecord> {
@@ -477,13 +473,9 @@ impl Node {
         if fork_height >= self.height() {
             return Ok(());
         }
-        let mut active_suffix = Vec::new();
-        for height in fork_height.saturating_add(1)..=self.height() {
-            let Some(block) = self.block_by_height(height) else {
-                return Ok(());
-            };
-            active_suffix.push(block);
-        }
+        let Some(active_suffix_work) = self.canonical_suffix_work(fork_height) else {
+            return Ok(());
+        };
         let observed_at_unix = current_unix_timestamp_seconds();
         self.chainstate
             .record_competing_fork_evidence(CompetingForkEvidence {
@@ -498,7 +490,7 @@ impl Node {
                 tip_hash: last.header.block_hash(),
                 previous_block_hash: last.header.previous_block_hash,
                 branch_chainwork: pow::accumulated_chain_work(branch).to_bytes_be(),
-                active_suffix_chainwork: pow::accumulated_chain_work(&active_suffix).to_bytes_be(),
+                active_suffix_chainwork: active_suffix_work.to_bytes_be(),
                 block_count: u32::try_from(branch.len()).unwrap_or(u32::MAX),
                 source_fingerprints,
                 status,

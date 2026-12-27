@@ -5,6 +5,7 @@ import struct
 import sys
 import tempfile
 import unittest
+import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
@@ -14,8 +15,9 @@ SPEC.loader.exec_module(PACKAGE)
 
 
 class NativePackageTests(unittest.TestCase):
-    def test_all_local_versions_match_v1(self):
-        PACKAGE.check_versions(ROOT,'1.0.0')
+    def test_all_local_versions_match_workspace(self):
+        version = tomllib.loads((ROOT / 'Cargo.toml').read_text())['workspace']['package']['version']
+        PACKAGE.check_versions(ROOT, version)
         with self.assertRaises(ValueError):
             PACKAGE.check_versions(ROOT,'9.9.9')
 

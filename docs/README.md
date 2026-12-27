@@ -6,7 +6,7 @@ protocol references, and release requirements. The explicitly labeled Cloak
 papers are a future design, not implemented behavior. Retained audit and reset
 records identify their historical scope and tested revision.
 
-Current software version: `v1.0.0`
+Current software version: `v1.0.1`
 
 The monetary schedule reaches a 15.875 million ATHO soft cap
 (`15,875,000 ATHO`) through height 7,000,000, then continues with permanent

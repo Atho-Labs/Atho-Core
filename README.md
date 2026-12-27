@@ -70,7 +70,7 @@ authorization, typed Base56 addresses, profile-aware fee anti-spam policy,
 encrypted P2P transport, local RPC, an HTTP API, a
 desktop wallet, and headless operator tools.
 
-Current software version: `v1.0.0`
+Current software version: `v1.0.1`
 
 Release verification: [public release keys](config/release-public-v1.json),
 [source-tag public key](config/release-tag-ssh.pub), and

@@ -764,14 +764,8 @@ fn shared_branch_is_preferred_over_current(node: &Node, branch: &[Arc<Block>]) -
         return false;
     }
     let candidate_work = shared_branch_work(branch);
-    let mut current_work = num_bigint::BigUint::default();
-    for height in fork_height.saturating_add(1)..=node.height() {
-        let Some(block) = node.block_by_height(height) else {
-            return false;
-        };
-        current_work += pow::block_proof(&block.header.difficulty_target_or_bits);
-    }
-    candidate_work > current_work
+    node.canonical_suffix_work(fork_height)
+        .is_some_and(|current_work| candidate_work > current_work)
 }
 
 fn runtime_pressure_divisor_for(used_bytes: usize, budget_bytes: usize) -> usize {
@@ -10892,6 +10886,129 @@ mod tests {
         assert_eq!(local.node.tip_hash(), remote_tip);
         assert_eq!(local.node.tip_hash(), remote.node.tip_hash());
         assert!(local.sync.side_branches.is_empty());
+    }
+
+    #[test]
+    fn buffered_fork_choice_does_not_read_archived_bodies() {
+        let root = temp_data_dir("fork-choice-metadata");
+        fs::create_dir_all(&root).expect("data root");
+        let _guard = EnvVarGuard::set_path(ATHO_DATA_DIR_ENV, &root);
+        let height = POW_AVERAGING_WINDOW_BLOCKS + POW_MEDIAN_WINDOW_BLOCKS + 20;
+        persist_synthetic_chain(Network::Regnet, height, 7);
+        let mut local = SandboxPeer::new_persistent("local", Network::Regnet);
+        let fork_height = 1;
+        let mut parent = local.node.block_hash_by_height(fork_height).expect("fork");
+        let mut branch = Vec::new();
+        for next_height in fork_height + 1..=height + 1 {
+            let block = synthetic_coinbase_block(Network::Regnet, next_height, parent, 9);
+            parent = block.header.block_hash();
+            branch.push(Arc::new(block));
+        }
+        let canonical = (0..=height)
+            .map(|height| local.node.block_by_height(height).expect("canonical body"))
+            .collect::<Vec<_>>();
+        for fork in [0, fork_height, height / 2, height] {
+            assert_eq!(
+                local.node.canonical_suffix_work(fork),
+                Some(pow::accumulated_chain_work(&canonical[fork as usize + 1..])),
+            );
+        }
+        let expected = pow::accumulated_chain_work(&canonical[fork_height as usize + 1..]);
+        assert!(shared_branch_work(&branch) > expected);
+        // Keep metadata available but make the raw archive unavailable. Fork
+        // comparison and readiness polling must never open historical bodies.
+        let archive = root.join("regnet/blocks");
+        fs::rename(&archive, root.join("regnet/blocks-held")).expect("hold archive");
+        // A missing file can be reconstructed from the transaction index.
+        // A directory in its place forces a body read to fail on all platforms.
+        fs::create_dir_all(archive.join("blk00000.dat")).expect("make body unreadable");
+        assert!(local.node.block_by_height(fork_height + 1).is_none());
+        assert!(shared_branch_is_preferred_over_current(
+            &local.node,
+            &branch
+        ));
+        assert!(local.node.branch_is_preferred_over_current(
+            &branch
+                .iter()
+                .map(|block| block.as_ref().clone())
+                .collect::<Vec<_>>(),
+        ));
+        for block in &branch {
+            local
+                .sync
+                .side_branches
+                .insert("remote", block.as_ref().clone());
+        }
+        let diagnostics = local.sync.fast_download_diagnostics(&local.node);
+        assert_eq!(diagnostics.pending_validation_blocks, branch.len());
+        assert!(!diagnostics.safe_to_mine);
+        assert!(!diagnostics.safe_to_serve);
+        branch.pop();
+        assert!(!shared_branch_is_preferred_over_current(
+            &local.node,
+            &branch
+        ));
+        branch.pop();
+        assert!(!shared_branch_is_preferred_over_current(
+            &local.node,
+            &branch
+        ));
+        assert!(local.node.canonical_suffix_work(height + 1).is_none());
+        let mut hard = synthetic_coinbase_block(
+            Network::Regnet,
+            fork_height + 1,
+            local.node.block_hash_by_height(fork_height).expect("fork"),
+            11,
+        );
+        hard.header.difficulty_target_or_bits = pow::DIFFICULTY_PROFILE.max_difficulty_target;
+        assert!(shared_branch_is_preferred_over_current(
+            &local.node,
+            &[Arc::new(hard)]
+        ));
+    }
+
+    #[test]
+    fn buffered_fork_comparison_matches_body_reference_under_repeated_polling() {
+        let root = temp_data_dir("fork-choice-polling");
+        fs::create_dir_all(&root).expect("data root");
+        let _guard = EnvVarGuard::set_path(ATHO_DATA_DIR_ENV, &root);
+        let height = 512;
+        persist_synthetic_chain(Network::Regnet, height, 7);
+        let local = SandboxPeer::new_persistent("local", Network::Regnet);
+        let fork = 1;
+        let candidate = vec![Arc::new(synthetic_coinbase_block(
+            Network::Regnet,
+            fork + 1,
+            local.node.block_hash_by_height(fork).expect("fork"),
+            9,
+        ))];
+        let polls = 64;
+        let body_started = Instant::now();
+        for _ in 0..polls {
+            let mut body_work = num_bigint::BigUint::default();
+            for height in fork + 1..=height {
+                let block = local.node.block_by_height(height).expect("reference body");
+                body_work += pow::block_proof(&block.header.difficulty_target_or_bits);
+            }
+            assert_eq!(
+                local.node.canonical_suffix_work(fork),
+                Some(body_work.clone())
+            );
+            assert!(shared_branch_work(&candidate) < body_work);
+        }
+        let body_elapsed = body_started.elapsed();
+        let metadata_started = Instant::now();
+        for _ in 0..polls {
+            assert!(!shared_branch_is_preferred_over_current(
+                &local.node,
+                &candidate
+            ));
+        }
+        eprintln!(
+            "fork polling polls={polls} height={height} body_reference_us={} metadata_us={}",
+            body_elapsed.as_micros(),
+            metadata_started.elapsed().as_micros(),
+        );
     }
 
     #[test]

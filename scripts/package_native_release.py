@@ -13,6 +13,7 @@ import struct
 import subprocess
 import tempfile
 import tomllib
+from set_version import valid_version
 import zipfile
 
 import release_checksums as checksums
@@ -75,8 +76,8 @@ def main():
     if git('status', '--porcelain', '--untracked-files=all'):
         raise SystemExit('Packaging requires a clean source checkout.')
     version = tomllib.loads((ROOT/'Cargo.toml').read_text())['workspace']['package']['version']
-    if version != '1.0.0':
-        raise SystemExit('This reviewed release matrix is for version 1.0.0 only.')
+    if not valid_version(version):
+        raise SystemExit('Workspace version must be valid SemVer.')
     check_versions(ROOT, version)
     commit = git('rev-parse', 'HEAD')
     names = checksums.workspace_binary_names(ROOT)
@@ -85,8 +86,8 @@ def main():
     for binary in binaries:
         check_architecture(binary, args.platform)
     runtime_version = subprocess.check_output([str(ROOT/'target/release'/('athod'+suffix)), '--version'], text=True)
-    if not re.fullmatch(r'athod 1\.0\.0 \(release build\)\s*', runtime_version):
-        raise SystemExit('Built node version does not match v1.0.0.')
+    if not re.fullmatch(r'athod ' + re.escape(version) + r' \(release build\)\s*', runtime_version):
+        raise SystemExit('Built node version does not match v' + version + '.')
     entries = {('bin/'+path.name): path.read_bytes() for path in binaries}
     for name in ['LICENSE', 'README.md', 'scripts/release.py', 'scripts/release_checksums.py',
                  'scripts/checksum_and_sign.py', 'scripts/set_version.py', 'config/release-trust.json',
@@ -131,7 +132,7 @@ def main():
     digest = checksums.file_digest(destination,'sha256')
     with (output/(stem+'.zip.sha256')).open('x') as target:
         target.write(digest+'  '+destination.name+'\n')
-    print('PASS: native OS/CPU, v1.0.0, all '+str(len(names))+' binaries and every packaged byte verified.')
+    print('PASS: native OS/CPU, v'+version+', all '+str(len(names))+' binaries and every packaged byte verified.')
     print('UNSIGNED CANDIDATE: '+str(destination))
 
 

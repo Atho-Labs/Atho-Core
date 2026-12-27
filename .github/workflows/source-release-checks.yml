@@ -1,0 +1,63 @@
+name: Source release qualification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    env:
+      RUST_TEST_THREADS: '1'
+      RUSTFLAGS: '--cfg curve25519_dalek_backend="serial"'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      ATHO_DB_CACHE_BYTES: '67108864'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: '1.95.0'
+      - name: Isolate all node and wallet defaults
+        shell: bash
+        run: |
+          printf 'ATHO_DATA_DIR=%s/atho-source-node\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          printf 'ATHO_WALLET_DIR=%s/atho-source-wallet\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          printf 'XDG_DATA_HOME=%s/atho-source-data\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          printf 'XDG_CONFIG_HOME=%s/atho-source-config\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Python release, documentation and regression checks
+        run: |
+          python3 -m pip install reportlab==4.5.0
+          python3 -m unittest discover -s tests -p 'test_*.py'
+          python3 scripts/verify_consensus_freeze.py
+          python3 scripts/verify_fn_dsa_vendor.py
+      - name: Formatting and focused strict lint
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked -p atho-node -p atho-storage --lib -- -D warnings
+      - name: Build lifecycle-test executables
+        run: cargo build --locked -p atho-node --bins
+      - name: Node, storage and networking regressions
+        env:
+          ATHO_NODE_BIN: ${{ github.workspace }}/target/debug/athod
+          ATHO_MINER_BIN: ${{ github.workspace }}/target/debug/atho-mine
+        run: |
+          python3 scripts/run_native_tests.py --package atho-node
+          python3 scripts/run_native_tests.py --package atho-storage
+          python3 scripts/run_native_tests.py --package atho-p2p
+          python3 scripts/run_native_tests.py --package atho-net-io
+          cargo test --locked -p atho-storage --test mainnet_genesis_contract
+      - name: Compare frozen consensus against signed v1.0.0 source
+        # The official Atho-Core v1.0.0 source commit, also in Alpha history.
+        run: bash scripts/compare_consensus_versions.sh 9142b9e36e61a2403d2b875b9ff4a07ff7363866 --expect-compatible
